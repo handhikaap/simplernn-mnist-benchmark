@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple RNN — Projek Implementasi Arsitektur JST</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>JST <strong>Simple RNN</strong></span>
+      </div>
+      <nav class="nav-links">
+        <a href="#ringkasan">Ringkasan</a>
+        <a href="#demo">Live Demo API</a>
+        <a href="#eksperimen">Eksperimen</a>
+        <a href="#visualisasi">Visualisasi</a>
+        <a href="/docs" target="_blank" class="btn-outline-sm">Swagger Docs</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="badge" id="api-status-badge">Menghubungkan ke FastAPI...</div>
+        <h1>Implementasi &amp; Optimasi <span>Simple RNN</span> pada 3 Dataset Citra</h1>
+        <p class="hero-desc">
+          Aplikasi web interaktif &amp; REST API untuk mengevaluasi kinerja arsitektur
+          <strong>Simple Recurrent Neural Network (Elman RNN)</strong> pada dataset
+          <strong>MNIST</strong>, <strong>Fashion-MNIST</strong>, dan
+          <strong>Kuzushiji-MNIST (KMNIST)</strong>.
+        </p>
+        <div class="hero-actions">
+          <a href="#demo" class="btn-primary">Coba Prediksi Live</a>
+          <a href="#eksperimen" class="btn-secondary">Lihat 18 Hasil Eksperimen</a>
+        </div>
+        <div class="team-chips">
+          <span><strong>Handhika Adhitya Pranata</strong> — Simple RNN (KMNIST)</span>
+          <span>Samuel Tambunan — MLP (MNIST)</span>
+          <span>Ilham Rizky Fauli — CNN (Fashion-MNIST)</span>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <h3>Model Terbaik (E6_BiRNN_2L_AdamW)</h3>
+        <ul class="spec-list">
+          <li><span>Arsitektur</span><strong>Bidirectional 2-Layer Simple RNN</strong></li>
+          <li><span>Input Sekuens</span><strong>28 timesteps &times; 28 fitur</strong></li>
+          <li><span>Total Parameter</span><strong>173,962</strong></li>
+          <li><span>Aktivasi / Optimizer</span><strong>tanh / AdamW + Cosine LR</strong></li>
+          <li><span>Regularisasi</span><strong>Dropout 0.25 + LayerNorm + Label Smoothing</strong></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPI Cards -->
+  <section id="ringkasan" class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2>Kinerja Terbaik Simple RNN per Dataset</h2>
+        <p>Data diambil langsung secara real-time dari endpoint <code>GET /api/summary</code>.</p>
+      </div>
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="card skeleton">Memuat ringkasan metrik...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Live Demo -->
+  <section id="demo" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <h2>Live Demo Inferensi (Tembak REST API)</h2>
+        <p>
+          Pilih dataset lalu uji model terbaik menggunakan <strong>sampel data test acak</strong>
+          (<code>GET /api/sample/{dataset}</code>), <strong>gambar langsung di kanvas</strong>, atau
+          <strong>upload citra</strong> (<code>POST /api/predict</code>).
+        </p>
+      </div>
+
+      <div class="dataset-tabs" id="dataset-tabs">
+        <button class="tab active" data-ds="mnist">MNIST (Angka 0–9)</button>
+        <button class="tab" data-ds="fashion_mnist">Fashion-MNIST (Pakaian)</button>
+        <button class="tab" data-ds="kmnist">KMNIST (Aksara Kuzushiji)</button>
+      </div>
+
+      <div class="demo-grid">
+        <!-- Left: Input Panel -->
+        <div class="card demo-panel">
+          <div class="mode-tabs">
+            <button class="mode-btn active" data-mode="sample">Sampel Data Test</button>
+            <button class="mode-btn" data-mode="draw">Gambar di Kanvas</button>
+            <button class="mode-btn" data-mode="upload">Upload Gambar</button>
+          </div>
+
+          <!-- Mode 1: Sample -->
+          <div class="mode-pane active" id="pane-sample">
+            <div class="preview-box">
+              <img id="sample-img" alt="Sampel citra test" />
+            </div>
+            <p class="hint" id="sample-meta">Klik tombol di bawah untuk mengambil 1 citra uji acak.</p>
+            <button class="btn-primary full-width" id="btn-fetch-sample">
+              Ambil Sampel Acak &amp; Prediksi (GET /api/sample)
+            </button>
+          </div>
+
+          <!-- Mode 2: Draw -->
+          <div class="mode-pane" id="pane-draw">
+            <div class="canvas-wrap">
+              <canvas id="draw-canvas" width="224" height="224"></canvas>
+            </div>
+            <p class="hint">Gambar dengan garis putih di atas latar hitam (sesuai format MNIST/KMNIST).</p>
+            <div class="btn-row">
+              <button class="btn-secondary" id="btn-clear-canvas">Hapus Kanvas</button>
+              <button class="btn-primary" id="btn-predict-canvas">Prediksi via API (POST)</button>
+            </div>
+          </div>
+
+          <!-- Mode 3: Upload -->
+          <div class="mode-pane" id="pane-upload">
+            <label class="upload-zone" for="file-input">
+              <input type="file" id="file-input" accept="image/*" hidden />
+              <span>Klik untuk pilih file gambar (.png / .jpg)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-invert" />
+              <span>Invert warna (centang jika gambar berlatar putih &amp; tinta hitam)</span>
+            </label>
+            <div class="preview-box small" id="upload-preview-wrap" style="display:none;">
+              <img id="upload-preview" alt="Preview upload" />
+            </div>
+            <button class="btn-primary full-width" id="btn-predict-upload" disabled>
+              Kirim ke POST /api/predict
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Prediction Output Panel -->
+        <div class="card result-panel">
+          <div class="result-header">
+            <h3>Hasil Prediksi API</h3>
+            <span class="pill" id="res-endpoint">Menunggu request</span>
+          </div>
+
+          <div class="pred-hero">
+            <div>
+              <div class="pred-caption">Prediksi Model</div>
+              <div class="pred-label" id="res-label">—</div>
+            </div>
+            <div class="pred-right">
+              <div class="pred-conf" id="res-conf">—</div>
+              <div class="pred-time" id="res-time">Inferensi: — ms</div>
+            </div>
+          </div>
+
+          <div id="res-truth-box" class="truth-box" style="display:none;"></div>
+
+          <h4 class="subhead">Distribusi Probabilitas Top-5 Kelas</h4>
+          <div id="prob-bars" class="prob-bars">
+            <p class="hint">Belum ada prediksi. Pilih salah satu mode input di sebelah kiri.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Experiments Table -->
+  <section id="eksperimen" class="section">
+    <div class="container">
+      <div class="section-head row-between">
+        <div>
+          <h2>Tabel Perbandingan 18 Eksperimen Simple RNN</h2>
+          <p>Menunjukkan pengaruh optimizer, fungsi aktivasi, jumlah layer, parameter, dan waktu eksekusi.</p>
+        </div>
+        <select id="exp-filter" class="select-input">
+          <option value="all">Semua Dataset (18 Run)</option>
+          <option value="mnist">MNIST</option>
+          <option value="fashion_mnist">Fashion-MNIST</option>
+          <option value="kmnist">Kuzushiji-MNIST (KMNIST)</option>
+        </select>
+      </div>
+
+      <div class="table-wrap card">
+        <table id="exp-table">
+          <thead>
+            <tr>
+              <th>Dataset</th>
+              <th>Konfigurasi</th>
+              <th>Aktivasi</th>
+              <th>Optimizer</th>
+              <th>Params</th>
+              <th>Val Acc</th>
+              <th>Test Acc</th>
+              <th>Macro F1</th>
+              <th>Train Time</th>
+            </tr>
+          </thead>
+          <tbody id="exp-tbody">
+            <tr><td colspan="9">Memuat data eksperimen...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Visualisasi & Arsitektur -->
+  <section id="visualisasi" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <h2>Diagram Arsitektur &amp; Grafik Evaluasi</h2>
+        <p>Klik gambar mana saja untuk memperbesar tampilan.</p>
+      </div>
+
+      <div class="gallery-grid">
+        <figure class="card gallery-item">
+          <img src="/figures/architecture_simplernn.png" alt="Diagram Arsitektur Simple RNN" />
+          <figcaption>Diagram Arsitektur Model Terbaik (Bidirectional 2-Layer Simple RNN)</figcaption>
+        </figure>
+        <figure class="card gallery-item">
+          <img src="/figures/comparison_configs_accuracy.png" alt="Perbandingan 6 Konfigurasi" />
+          <figcaption>Perbandingan Test Accuracy 6 Konfigurasi pada 3 Dataset</figcaption>
+        </figure>
+        <figure class="card gallery-item">
+          <img src="/figures/params_vs_accuracy_and_time.png" alt="Parameter vs Akurasi & Waktu" />
+          <figcaption>Pengaruh Jumlah Parameter terhadap Akurasi &amp; Waktu Eksekusi</figcaption>
+        </figure>
+        <figure class="card gallery-item">
+          <img src="/figures/learning_curves_best_models.png" alt="Kurva Training & Validation" />
+          <figcaption>Kurva Training &amp; Validation Accuracy/Loss (3 Dataset)</figcaption>
+        </figure>
+        <figure class="card gallery-item">
+          <img src="/figures/confusion_matrix_mnist.png" alt="Confusion Matrix MNIST" />
+          <figcaption>Confusion Matrix — MNIST (98.81%)</figcaption>
+        </figure>
+        <figure class="card gallery-item">
+          <img src="/figures/confusion_matrix_fashion_mnist.png" alt="Confusion Matrix Fashion-MNIST" />
+          <figcaption>Confusion Matrix — Fashion-MNIST (89.76%)</figcaption>
+        </figure>
+        <figure class="card gallery-item">
+          <img src="/figures/confusion_matrix_kmnist.png" alt="Confusion Matrix KMNIST" />
+          <figcaption>Confusion Matrix — Kuzushiji-MNIST (91.07%)</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Projek JST — Simple Recurrent Neural Network (Simple RNN)</strong><br />
+        <span>Handhika Adhitya Pranata &bull; PyTorch + FastAPI</span>
+      </div>
+      <div class="api-endpoints">
+        <code>GET /api/health</code>
+        <code>GET /api/summary</code>
+        <code>GET /api/sample/{dataset}</code>
+        <code>POST /api/predict</code>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" style="display:none;">
+    <span class="lightbox-close" id="lightbox-close">&times;</span>
+    <img id="lightbox-img" alt="Zoom gambar" />
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

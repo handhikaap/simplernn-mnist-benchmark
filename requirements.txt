@@ -1,0 +1,11 @@
+torch
+torchvision
+numpy
+matplotlib
+scikit-learn
+seaborn
+pillow
+fastapi
+uvicorn
+jupyter
+python-docx

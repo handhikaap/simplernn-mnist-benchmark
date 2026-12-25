@@ -1,0 +1,19 @@
+dataset,dataset_key,exp_id,hidden_size,num_layers,bidirectional,activation,optimizer,lr,dropout,layernorm,grad_clip,label_smoothing,scheduler,total_params,best_epoch,best_val_acc_pct,test_acc_pct,test_loss,test_macro_f1_pct,train_time_sec,avg_epoch_time_sec,test_inference_time_sec
+MNIST,mnist,E1_Baseline_SGD_Tanh_64,64,1,False,tanh,SGD,0.01,0.0,False,0.0,0.0,none,6666,15,94.08,94.55,0.194,94.48,53.569,3.5713,0.3275
+MNIST,mnist,E2_Adam_Tanh_64,64,1,False,tanh,ADAM,0.001,0.0,False,1.0,0.0,none,6666,13,94.78,95.22,0.1742,95.16,59.462,3.9642,0.4195
+MNIST,mnist,E3_Adam_ReLU_64,64,1,False,relu,ADAM,0.001,0.0,False,1.0,0.0,none,6666,14,95.58,95.58,0.1449,95.53,59.311,3.954,0.3848
+MNIST,mnist,E4_RMSprop_Tanh_128,128,1,False,tanh,RMSPROP,0.001,0.0,False,1.0,0.0,none,21514,15,96.82,96.87,0.1125,96.84,61.044,4.0696,0.3835
+MNIST,mnist,E5_Stacked2L_Adam_Tanh_128,128,2,False,tanh,ADAM,0.001,0.2,True,1.0,0.0,plateau,54794,15,98.28,98.32,0.0626,98.31,72.588,4.8392,0.4119
+MNIST,mnist,E6_BiRNN_2L_AdamW_Tuned,128,2,True,tanh,ADAMW,0.001,0.25,True,1.0,0.05,cosine,173962,13,98.73,98.81,0.0751,98.8,70.251,4.6834,0.2072
+Fashion-MNIST,fashion_mnist,E1_Baseline_SGD_Tanh_64,64,1,False,tanh,SGD,0.01,0.0,False,0.0,0.0,none,6666,1,62.32,61.99,1.0139,61.66,26.605,1.7736,0.1719
+Fashion-MNIST,fashion_mnist,E2_Adam_Tanh_64,64,1,False,tanh,ADAM,0.001,0.0,False,1.0,0.0,none,6666,15,84.32,83.68,0.4617,83.56,32.641,2.1761,0.2067
+Fashion-MNIST,fashion_mnist,E3_Adam_ReLU_64,64,1,False,relu,ADAM,0.001,0.0,False,1.0,0.0,none,6666,15,84.88,84.12,0.4403,84.02,28.84,1.9226,0.1693
+Fashion-MNIST,fashion_mnist,E4_RMSprop_Tanh_128,128,1,False,tanh,RMSPROP,0.001,0.0,False,1.0,0.0,none,21514,15,86.05,85.31,0.4026,85.31,29.965,1.9977,0.1752
+Fashion-MNIST,fashion_mnist,E5_Stacked2L_Adam_Tanh_128,128,2,False,tanh,ADAM,0.001,0.2,True,1.0,0.0,plateau,54794,15,87.88,87.48,0.3556,87.4,35.286,2.3524,0.1956
+Fashion-MNIST,fashion_mnist,E6_BiRNN_2L_AdamW_Tuned,128,2,True,tanh,ADAMW,0.001,0.25,True,1.0,0.05,cosine,173962,14,90.18,89.76,0.3103,89.75,49.343,3.2895,0.2263
+Kuzushiji-MNIST (KMNIST),kmnist,E1_Baseline_SGD_Tanh_64,64,1,False,tanh,SGD,0.01,0.0,False,0.0,0.0,none,6666,4,76.35,62.19,1.2173,62.13,24.755,1.6503,0.1582
+Kuzushiji-MNIST (KMNIST),kmnist,E2_Adam_Tanh_64,64,1,False,tanh,ADAM,0.001,0.0,False,1.0,0.0,none,6666,15,89.08,76.89,0.7651,76.88,29.971,1.9981,0.2019
+Kuzushiji-MNIST (KMNIST),kmnist,E3_Adam_ReLU_64,64,1,False,relu,ADAM,0.001,0.0,False,1.0,0.0,none,6666,15,88.3,75.96,0.7683,75.89,29.181,1.9454,0.1907
+Kuzushiji-MNIST (KMNIST),kmnist,E4_RMSprop_Tanh_128,128,1,False,tanh,RMSPROP,0.001,0.0,False,1.0,0.0,none,21514,15,92.23,83.71,0.5788,83.76,30.053,2.0035,0.1619
+Kuzushiji-MNIST (KMNIST),kmnist,E5_Stacked2L_Adam_Tanh_128,128,2,False,tanh,ADAM,0.001,0.2,True,1.0,0.0,plateau,54794,13,95.22,88.55,0.4336,88.55,34.337,2.2891,0.2028
+Kuzushiji-MNIST (KMNIST),kmnist,E6_BiRNN_2L_AdamW_Tuned,128,2,True,tanh,ADAMW,0.001,0.25,True,1.0,0.05,cosine,173962,15,96.33,91.07,0.3203,91.07,49.65,3.31,0.2364

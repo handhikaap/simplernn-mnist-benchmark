@@ -1,0 +1,32 @@
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Dataset mentah lokal (ukuran besar ~110 MB, bisa diunduh otomatis via `python prepare_datasets.py`)
+data/
+
+# Jupyter & testing cache
+.ipynb_checkpoints/
+.pytest_cache/
+notebooks/
+
+# File sementara Microsoft Word (lock files saat .docx sedang dibuka)
+~$*.docx
+*.tmp
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
