@@ -148,3 +148,7 @@ python generate_report.py
 | `POST` | `/api/predict` | Menerima gambar Base64 (dari kanvas / upload), resize `28×28`, dan mengembalikan prediksi Top-5 kelas + waktu inferensi (ms) |
 | `GET` | `/figures/{filename}` | Mengakses gambar visualisasi & diagram arsitektur hasil eksperimen |
 | `GET` | `/docs` | Dokumentasi interaktif Swagger UI bawaan FastAPI |
+
+## Aplikasi Eksperimen JST
+
+[Streamlit Eksperimen JST](streamlit-jst/README.md) membandingkan MLP, CNN, dan Simple RNN pada MNIST, Fashion-MNIST, dan KMNIST. Panduan menyiapkan dataset dan menjalankan aplikasi tersedia di folder `streamlit-jst/`.
