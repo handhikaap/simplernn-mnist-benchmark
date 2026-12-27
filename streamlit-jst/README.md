@@ -21,9 +21,9 @@ python -m venv .venv
 
 Buka alamat yang muncul di terminal. Skrip `prepare_data.py` mengunduh tiga dataset resmi ke folder `data/` dan memvalidasi file IDX. Jalankan skrip sebelum membuka aplikasi.
 
-1. Pilih **Dataset anggota** dan **Arsitektur JST**. Buka **Konfigurasi arsitektur** untuk mengubah jumlah hidden layer, jumlah neuron atau filter, dan aktivasi. Grafik interaktif langsung mengikuti konfigurasi.
-2. Atur optimizer, learning rate, epoch, batch size, dan random seed pada **Konfigurasi pelatihan aktif**. Tiap eksperimen membuat model baru dengan seed tersebut. Nilai awalnya SGD, learning rate 0,01, 20 epoch, batch size 32, dan seed 42. Data memakai pembagian tetap agar hasil dapat dibandingkan.
-3. Buka **Hasil pengujian** untuk melihat konfigurasi tersimpan, metrik, kurva train/validasi, confusion matrix, dan analisis. **Perbandingan** menampilkan hasil terbaik berdasarkan validasi pada dataset yang dipilih. **Sampel dataset** menampilkan prediksi dari checkpoint eksperimen yang sedang dilihat. Untuk menyimpan hasil ke PDF, cetak tab **Hasil pengujian** dari browser.
+1. Pilih **Dataset anggota** dan **Arsitektur JST**. Aplikasi menampilkan contoh citra uji dan jumlah data tiap partisi.
+2. Buka **Arsitektur & pelatihan** untuk mengubah lapisan, aktivasi, optimizer, learning rate, epoch, batch size, dan seed. Grafik interaktif mengikuti konfigurasi aktif. Nilai awal pelatihan adalah SGD, learning rate 0,01, 20 epoch, batch size 32, dan seed 42.
+3. Buka **Hasil** untuk melihat metrik, ringkasan analisis, kurva latih dan validasi, serta matriks konfusi. **Perbandingan** menampilkan hasil terbaik berdasarkan validasi pada dataset yang dipilih. **Sampel uji** menampilkan prediksi dari checkpoint yang sedang dilihat. Untuk menyimpan hasil ke PDF, cetak halaman saat tab **Hasil** aktif.
 4. Buka **Riwayat** untuk melihat eksperimen sebelumnya atau mengunduh ringkasan hasil ke CSV. Rincian, metrik, seed, dan checkpoint disimpan di `results/experiments.sqlite3` dan tetap tersedia setelah aplikasi ditutup.
 
 Dataset resmi memakai 54.000 citra untuk train, 6.000 untuk validasi, dan 10.000 untuk test. Pemilihan checkpoint dan konfigurasi terbaik memakai macro-F1 validasi, dengan loss validasi sebagai pemecah seri. Mulai pelatihan dari aplikasi atau jalankan benchmark untuk mengisi riwayat eksperimen.

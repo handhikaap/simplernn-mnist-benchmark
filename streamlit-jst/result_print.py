@@ -28,6 +28,7 @@ PRINT_STYLES = """
         max-width: none !important;
         overflow: visible !important;
         padding-block: 0 !important;
+        background: #fff !important;
     }
     [data-testid="stMainBlockContainer"] { padding-inline: 0 !important; }
     [data-testid="stVerticalBlock"] { gap: 0.45rem !important; }
@@ -35,8 +36,11 @@ PRINT_STYLES = """
     [data-testid="stHeader"], [data-testid="stToolbar"],
     [data-testid="stDownloadButton"], [role="tablist"],
     [data-testid="stExpander"]:has(details:not([open])),
-    .st-key-active_training, .st-key-active_architecture_plot, .st-key-selected_live_plots,
+    .st-key-experiment_setup, .jst-preview, .st-key-active_training,
+    .st-key-active_architecture_plot, .st-key-selected_live_plots,
     .st-key-history_live_plots { display: none !important; }
+    .jst-hero h1 { font-size: 20pt; margin: 0 0 1mm; }
+    .jst-hero p { font-size: 10pt; margin: 0 0 4mm; }
     .jst-print-only { display: block !important; color: #17283f; width: 100%; }
     .jst-print-architecture { break-inside: avoid; margin: 0; }
     .jst-print-architecture img {
@@ -81,10 +85,12 @@ def architecture_png(spec, num_classes):
     return b64encode(architecture_figure(spec, num_classes)).decode("ascii")
 
 
-def show_print_architecture(spec, num_classes):
+def show_print_architecture(spec, num_classes, title="Arsitektur JST aktif"):
     image = architecture_png(spec, num_classes)
+    heading = escape(title)
     st.html(f'<figure class="jst-print-only jst-print-architecture">'
-            f'<img src="data:image/png;base64,{image}" alt="Arsitektur JST aktif">'
+            f'<h4 class="jst-print-title">{heading}</h4>'
+            f'<img src="data:image/png;base64,{image}" alt="{heading}">'
             '</figure>')
 
 
@@ -118,7 +124,7 @@ def show_print_plots(history, checkpoint, matrix):
                      alt="Kurva loss dan akurasi pelatihan serta validasi">
             </section>
             <section class="{matrix_class}">
-                <h4 class="jst-print-title">Confusion matrix test</h4>
+                <h4 class="jst-print-title">Matriks konfusi data uji</h4>
                 {"".join(tables)}
                 <p>Baris menunjukkan kelas aktual. Kolom menunjukkan prediksi.</p>
             </section>

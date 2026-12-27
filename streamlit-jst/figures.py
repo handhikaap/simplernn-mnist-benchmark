@@ -16,7 +16,8 @@ from architecture_view import INK, WIRE, architecture_graph
 
 ROOT = Path(__file__).resolve().parent
 FIGURES = ROOT / "figures"
-
+TRAIN_COLOR = "#64748B"
+VALIDATION_COLOR = "#2554C6"
 
 
 def architecture_figure(architecture, num_classes):
@@ -62,7 +63,7 @@ def learning_curves_figure(history, checkpoint):
     epochs = [row["epoch"] for row in history]
     for axis, measure, label in zip(axes, ("loss", "accuracy"), ("Cross-entropy", "Akurasi")):
         scale = 100 if measure == "accuracy" else 1
-        for subset, name, color in (("train", "Train", "#274BB6"), ("validation", "Validasi", "#B14B36")):
+        for subset, name, color in (("train", "Latih", TRAIN_COLOR), ("validation", "Validasi", VALIDATION_COLOR)):
             axis.plot(epochs, [row[f"{subset}_{measure}"] * scale for row in history],
                       color=color, label=name, linewidth=1.8, marker="o" if len(epochs) == 1 else None)
         axis.axvline(checkpoint, color="#63708A", linewidth=0.8, linestyle="--")

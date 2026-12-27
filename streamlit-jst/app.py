@@ -1,9 +1,14 @@
 """Eksperimen silang dataset dan arsitektur JST melalui Streamlit."""
 
+from base64 import b64encode
 from hashlib import sha256
+from html import escape
+from io import BytesIO
 import json
+from pathlib import Path
 import sqlite3
 
+from PIL import Image
 import streamlit as st
 import torch
 
@@ -16,6 +21,7 @@ from result_print import PRINT_STYLES, show_print_architecture
 from training import BASELINE, OPTIMIZERS, Config
 
 CSV_KEY = "csv"
+PRESENTATION_STYLES = Path(__file__).with_name("presentation.css")
 
 
 @st.cache_resource(max_entries=1)
@@ -39,11 +45,52 @@ def dataset_selection_label(key):
     if key == CSV_KEY:
         return "Unggah CSV"
     spec = DATASETS[key]
-    return f"{spec.member} ({spec.name})"
+    return f"{spec.name} · {spec.member}"
+
+
+def presentation_header(dataset=None):
+    samples = ""
+    if dataset is not None:
+        tiles = []
+        for features, target in zip(dataset.test.x[:3], dataset.test.y[:3]):
+            pixels = features.reshape(IMAGE_SIZE, IMAGE_SIZE).mul(255).round().to(torch.uint8).numpy()
+            label = escape(str(dataset.classes[target.item()]))
+            buffer = BytesIO()
+            Image.fromarray(pixels).save(buffer, format="PNG")
+            image = b64encode(buffer.getvalue()).decode("ascii")
+            tiles.append(
+                f'<div class="jst-preview-tile"><img src="data:image/png;base64,{image}" '
+                f'alt="Citra uji kelas {label}" width="28" height="28"><span>{label}</span></div>'
+            )
+        samples = (
+            '<figure class="jst-preview"><figcaption>Contoh citra uji</figcaption>'
+            f'<div class="jst-preview-images">{"".join(tiles)}</div></figure>'
+        )
+    return f"""
+        <div class="jst-hero">
+            <div class="jst-hero-copy">
+                <h1>Eksperimen JST</h1>
+                <p>Bandingkan cara MLP, CNN, dan Simple RNN mengenali citra 28 × 28.</p>
+            </div>
+            {samples}
+        </div>
+    """
+
+
+def dataset_overview(splits, classes):
+    counts = {label: f"{count:,}".replace(",", ".") for label, count in splits.items()}
+    return f"""
+        <dl class="jst-dataset-overview" aria-label="Pembagian dataset">
+            <div><dt>Latih</dt><dd>{counts["train"]}</dd></div>
+            <div><dt>Validasi</dt><dd>{counts["validation"]}</dd></div>
+            <div><dt>Uji</dt><dd>{counts["test"]}</dd></div>
+            <div><dt>Kelas</dt><dd>{len(classes)}</dd></div>
+        </dl>
+    """
 
 
 def upload_dataset():
-    uploaded = st.file_uploader("Open File Dataset", type=["csv"], key="dataset_csv")
+    uploaded = st.file_uploader("Unggah file dataset (CSV)", type=["csv"], key="dataset_csv")
     st.caption(f"Sertakan satu kolom label dan {PIXELS} kolom piksel 28 × 28 berurutan per baris.")
     if uploaded is None:
         st.stop()
@@ -149,7 +196,8 @@ def configure_and_train(store, dataset_id, dataset_name, dataset, model):
 
 
 def show_test_sample(dataset, run, model):
-    index = st.number_input("Nomor sampel test", 0, len(dataset.test.y) - 1, 0)
+    st.subheader("Prediksi pada sampel uji")
+    index = st.number_input("Nomor sampel uji", 0, len(dataset.test.y) - 1, 0)
     features = dataset.test.x[index]
     image = features.reshape(IMAGE_SIZE, IMAGE_SIZE).mul(255).round().to(torch.uint8).numpy()
     actual = dataset.classes[dataset.test.y[index].item()]
@@ -162,84 +210,88 @@ def show_test_sample(dataset, run, model):
         prediction_col.metric(f"Prediksi {run['model']['architecture']}", dataset.classes[predicted])
         prediction_col.caption(f"Probabilitas Softmax {probabilities[predicted].item():.2%}. "
                                f"Eksperimen {run['id'][:8]}.")
+    else:
+        prediction_col.info("Prediksi tersedia setelah model untuk kombinasi ini selesai dilatih.")
 
 
 def main():
     st.set_page_config(page_title="Eksperimen JST", layout="wide")
+    st.html(PRESENTATION_STYLES)
     st.html(PRINT_STYLES)
-    st.title("Eksperimen JST")
+    headline = st.empty()
+    headline.html(presentation_header())
     store = open_store()
-    left, right = st.columns(2)
-    dataset_key = left.selectbox("Dataset anggota", (*DATASETS, CSV_KEY), format_func=dataset_selection_label)
-    architecture = right.selectbox("Arsitektur JST", tuple(DEFAULT_MODELS))
+    with st.container(key="experiment_setup", border=True):
+        left, right, source_column = st.columns([4, 3, 2], vertical_alignment="bottom")
+        dataset_key = left.selectbox("Dataset anggota", (*DATASETS, CSV_KEY), format_func=dataset_selection_label)
+        architecture = right.selectbox("Arsitektur JST", tuple(DEFAULT_MODELS))
 
-    if dataset_key == CSV_KEY:
-        identity, dataset_name, dataset = upload_dataset()
-        st.caption("CSV dibagi per kelas dengan proporsi train, validasi, dan test mendekati 70%, 10%, dan 20%.")
-    else:
-        identity = dataset_key
-        spec = DATASETS[dataset_key]
-        dataset_name = spec.name
-        try:
-            dataset = load_dataset(dataset_key)
-        except (OSError, ValueError) as exc:
-            st.error(f"Dataset {spec.name} belum bisa dibaca. Periksa folder data/{dataset_key}/. {exc}")
-            st.stop()
-        st.link_button(f"Sumber {spec.name}", spec.source)
+        if dataset_key == CSV_KEY:
+            identity, dataset_name, dataset = upload_dataset()
+            st.caption("CSV dibagi per kelas dengan proporsi latih, validasi, dan uji mendekati 70%, 10%, dan 20%.")
+        else:
+            identity = dataset_key
+            spec = DATASETS[dataset_key]
+            dataset_name = spec.name
+            source_column.link_button("Sumber dataset", spec.source, width="stretch")
+            try:
+                dataset = load_dataset(dataset_key)
+            except (OSError, ValueError) as exc:
+                st.error(f"Dataset {spec.name} belum bisa dibaca. Periksa folder data/{dataset_key}/. {exc}")
+                st.stop()
 
-    splits = {name: len(split.y) for name, split in (
-        ("train", dataset.train), ("validation", dataset.validation), ("test", dataset.test),
-    )}
-    st.caption(", ".join([
-        f"{splits['train']:,}".replace(",", ".") + " train",
-        f"{splits['validation']:,}".replace(",", ".") + " validasi",
-        f"{splits['test']:,}".replace(",", ".") + " test",
-        f"{len(dataset.classes)} kelas",
-    ]) + ".")
-    model_spec = configure_model(architecture)
-    st.subheader(f"Arsitektur JST {architecture}")
-    chart_key = f"jst_{architecture}_{model_spec.activation}_{model_spec.widths}_{len(dataset.classes)}"
-    with st.container(key="active_architecture_plot"):
-        st.altair_chart(architecture_chart(model_spec, len(dataset.classes)), width="stretch",
-                        theme=None, key=chart_key)
-    show_print_architecture(model_spec, len(dataset.classes))
-    st.caption("Visualisasi menunjukkan konfigurasi arsitektur aktif. Arahkan kursor ke node untuk detail. "
-               "Klik untuk menyorot koneksi, "
-               "gulir untuk zoom, seret untuk menggeser, dan klik dua kali untuk reset.")
+        splits = {name: len(split.y) for name, split in (
+            ("train", dataset.train), ("validation", dataset.validation), ("test", dataset.test),
+        )}
+        st.html(dataset_overview(splits, dataset.classes))
+    headline.html(presentation_header(dataset))
 
-    with st.expander("Alur preprocessing, pelatihan, validasi, dan testing"):
-        show_workflow(splits)
+    results_tab, setup_tab, comparison_tab, history_tab, sample_tab = st.tabs((
+        "Hasil", "Arsitektur & pelatihan", "Perbandingan", "Riwayat", "Sampel uji",
+    ))
+    with setup_tab:
+        st.subheader(f"Arsitektur JST {architecture}")
+        model_spec = configure_model(architecture)
+        chart_key = f"jst_{architecture}_{model_spec.activation}_{model_spec.widths}_{len(dataset.classes)}"
+        with st.container(key="active_architecture_plot", border=True):
+            st.altair_chart(architecture_chart(model_spec, len(dataset.classes)), width="stretch",
+                            theme=None, key=chart_key)
+            st.caption("Arahkan kursor ke node untuk melihat detail. Klik untuk menyorot koneksi, "
+                       "gulir untuk memperbesar, dan klik dua kali untuk mengatur ulang.")
+        show_print_architecture(model_spec, len(dataset.classes))
+        with st.expander("Alur eksperimen"):
+            show_workflow(splits)
+        with st.container(key="active_training", border=True):
+            st.subheader("Konfigurasi pelatihan aktif")
+            st.caption("Pelatihan dimulai dengan bobot baru sesuai seed. Fungsi loss memakai "
+                       "cross-entropy dengan label kelas berupa indeks.")
+            new_run = configure_and_train(store, identity, dataset_name, dataset, model_spec)
+            if new_run is not None:
+                st.success(f"Eksperimen tersimpan dengan macro-F1 validasi {new_run['validation_f1']:.2%}. "
+                           "Buka tab Hasil untuk melihat evaluasinya.")
 
-    with st.container(key="active_training"):
-        st.subheader("Konfigurasi pelatihan aktif")
-        st.caption("Pengaturan ini dipakai saat memulai pelatihan berikutnya. Model diinisialisasi ulang "
-                   "berdasarkan random seed, dengan loss Sparse Categorical Crossentropy.")
-        new_run = configure_and_train(store, identity, dataset_name, dataset, model_spec)
     runs = store.summaries()
     candidates = [run for run in runs if run["dataset_id"] == identity and
                   run["model"]["architecture"] == architecture]
-    results_tab, comparison_tab, history_tab, sample_tab = st.tabs((
-        "Hasil pengujian", "Perbandingan", "Riwayat", "Sampel dataset",
-    ))
     selected = None
     with results_tab:
         if not candidates:
-            st.info("Klik Latih dan uji model untuk melihat hasil pada kombinasi ini.")
+            st.subheader(f"{dataset_name} · {architecture}")
+            st.info("Belum ada hasil untuk kombinasi ini. Buka tab Arsitektur & pelatihan, "
+                    "lalu pilih Latih dan uji model.")
         else:
             best = max(candidates, key=validation_rank)
             pair = (identity, architecture)
             recent_runs = st.session_state.setdefault("recent_training_runs", {})
             if new_run is not None:
                 recent_runs[pair] = new_run["id"]
-                st.success("Eksperimen selesai dan tersimpan.")
             selected = next((run for run in candidates if run["id"] == recent_runs.get(pair)), best)
             if selected["id"] == best["id"]:
-                st.caption("Terbaik untuk pasangan ini berdasarkan macro-F1 validasi. "
-                           "Jika seri, loss validasi yang lebih kecil diutamakan.")
+                selection_note = "Konfigurasi terbaik berdasarkan macro-F1 validasi."
             else:
-                st.caption(f"Hasil pelatihan terakhir dalam sesi ini. Macro-F1 validasi terbaik "
-                           f"untuk pasangan ini adalah {best['validation_f1']:.2%}.")
-            show_result(selected, store.details(selected["id"]), "selected")
+                selection_note = (f"Pelatihan terakhir dalam sesi ini. Skor macro-F1 validasi terbaik "
+                                  f"untuk pasangan ini adalah {best['validation_f1']:.2%}.")
+            show_result(selected, store.details(selected["id"]), "selected", selection_note)
     with comparison_tab:
         show_comparison(runs, identity, dataset_name)
     with history_tab:
