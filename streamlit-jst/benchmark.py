@@ -9,10 +9,10 @@ import pandas as pd
 import sklearn
 import torch
 
-from experiments import ExperimentStore, run_experiment, save_experiment
+from experiments import GROUP_BENCHMARK_SOURCE, ExperimentStore, run_experiment, save_experiment
 from jst_data import CLASSES, DATASETS, ROOT, SPLIT_SEED, prepare_dataset
 from models import DEFAULT_MODELS
-from training import BASELINE, CPU_THREADS, TRAIN_SEED, Config, evaluate_test, fit_model
+from training import BASELINE, CPU_THREADS, GROUP_BENCHMARK, TRAIN_SEED, evaluate_test, fit_model
 
 RESULTS_DIR = ROOT / "results"
 
@@ -71,26 +71,36 @@ def run_benchmark(seed=TRAIN_SEED):
           f"macro-F1 test {test['test_f1']:.2%}", flush=True)
 
 
-def run_group(seed=TRAIN_SEED):
+def run_group(seed=TRAIN_SEED, resume=False):
     store = ExperimentStore()
     store.import_baseline()
-    config = Config(learning_rate=0.001, epochs=3, batch_size=256, optimizer="Adam", seed=seed)
+    config = replace(GROUP_BENCHMARK, seed=seed)
+    completed = {
+        (run["dataset_id"], run["model"]["architecture"])
+        for run in store.summaries()
+        if resume and run["source"] == GROUP_BENCHMARK_SOURCE and run["config"] == asdict(config)
+    }
     for dataset_id, spec in DATASETS.items():
+        pending = [model for model in DEFAULT_MODELS.values()
+                   if (dataset_id, model.architecture) not in completed]
+        if not pending:
+            continue
         dataset = prepare_dataset(dataset_id)
-        for model in DEFAULT_MODELS.values():
+        for model in pending:
             print(f"{spec.name} / {model.architecture}", flush=True)
             result = run_experiment(store, dataset_id, spec.name, dataset, model, config,
-                                    progress=print_progress, source="Pembanding awal")
+                                    progress=print_progress, source=GROUP_BENCHMARK_SOURCE)
             print(f"Macro-F1 validasi {result['validation_f1']:.2%} | "
                   f"akurasi test {result['test_accuracy']:.2%}", flush=True)
 
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--group", action="store_true", help="Latih tiga arsitektur pada tiga dataset.")
+    parser.add_argument("--group", action="store_true", help="Latih empat arsitektur pada empat dataset.")
+    parser.add_argument("--resume", action="store_true", help="Lanjutkan kombinasi benchmark kelompok yang belum selesai.")
     parser.add_argument("--seed", type=int, default=TRAIN_SEED, help="Seed inisialisasi dan urutan batch.")
     args = parser.parse_args()
     if args.group:
-        run_group(args.seed)
+        run_group(args.seed, resume=args.resume)
     else:
         run_benchmark(args.seed)

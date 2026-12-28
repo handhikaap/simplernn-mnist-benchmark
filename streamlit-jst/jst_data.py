@@ -25,19 +25,24 @@ class DatasetSpec:
     member: str
     source: str
     classes: tuple[str, ...]
+    architecture: str
 
 
 DATASETS = {
-    "mnist": DatasetSpec("MNIST", "Samuel Tambunan", MNIST_SOURCE, CLASSES),
+    "mnist": DatasetSpec("MNIST", "Samuel Tambunan", MNIST_SOURCE, CLASSES, "MLP"),
     "fashion_mnist": DatasetSpec(
         "Fashion-MNIST", "Ilham Rizky Fauli",
         "https://www.kaggle.com/datasets/zalando-research/fashionmnist",
         ("Kaos/Atasan", "Celana", "Pulover", "Gaun", "Mantel", "Sandal",
-         "Kemeja", "Sneaker", "Tas", "Sepatu bot"),
+         "Kemeja", "Sneaker", "Tas", "Sepatu bot"), "CNN",
     ),
     "kmnist": DatasetSpec(
         "Kuzushiji-MNIST", "Handhika Adhitya Pranata", "https://github.com/rois-codh/kmnist",
-        ("お", "き", "す", "つ", "な", "は", "ま", "や", "れ", "を"),
+        ("お", "き", "す", "つ", "な", "は", "ま", "や", "れ", "を"), "Simple RNN",
+    ),
+    "kannada_mnist": DatasetSpec(
+        "Kannada-MNIST", "Karen Anggelia Pasaribu",
+        "https://github.com/vinayprabhu/Kannada_MNIST", CLASSES, "LSTM",
     ),
 }
 
@@ -65,17 +70,17 @@ def read_idx(filename, kind, data_dir=MNIST_DIR):
     if kind == "images":
         magic, count, height, width = unpack(">4I", raw[:16])
         if (magic, height, width) != (2051, 28, 28):
-            raise ValueError(f"Header gambar MNIST tidak valid: {path.name}")
+            raise ValueError(f"Header gambar IDX tidak valid: {path.name}")
         return np.frombuffer(raw, dtype=np.uint8, offset=16).reshape(count, height, width)
     magic, count = unpack(">2I", raw[:8])
     if magic != 2049:
-        raise ValueError(f"Header label MNIST tidak valid: {path.name}")
+        raise ValueError(f"Header label IDX tidak valid: {path.name}")
     return np.frombuffer(raw, dtype=np.uint8, offset=8).reshape(count)
 
 
 def read_partition(partition, dataset_key="mnist"):
     if partition not in ("train", "t10k"):
-        raise ValueError(f"Partisi MNIST tidak dikenal: {partition}")
+        raise ValueError(f"Partisi dataset tidak dikenal: {partition}")
     classes = DATASETS[dataset_key].classes
     path = ROOT / "data" / dataset_key
     images = read_idx(f"{partition}-images-idx3-ubyte", "images", path)

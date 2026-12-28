@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import altair as alt
 import pandas as pd
 
-from models import CONV_SIZE, DEFAULT_MODELS, IMAGE_SIZE, PIXELS, POOLED_SIZE
+from models import CONV_SIZE, DEFAULT_MODELS, IMAGE_SIZE, PIXELS, POOLED_SIZE, RECURRENT_ARCHITECTURES
 
 INK = "#17283F"
 WIRE = "#40516A"
@@ -141,6 +141,8 @@ def cnn_graph(spec, num_classes):
 
 
 def rnn_graph(spec, num_classes):
+    is_lstm = spec.architecture == "LSTM"
+    cell = "LSTM" if is_lstm else "RNN"
     height_offset = (len(spec.widths) - 1) * 1.12
     graph = ArchitectureGraph(10.1, 4.05 + height_offset * 0.70,
                               (-0.15, 13.3), (-1.12, 4.53 + height_offset))
@@ -155,11 +157,15 @@ def rnn_graph(spec, num_classes):
     previous_y, previous_layer = input_y, "Input layer"
     for index, units in enumerate(spec.widths):
         y = 1.73 + height_offset - index * 1.12
-        layer = "Hidden layer" if len(spec.widths) == 1 else f"RNN {index + 1}"
+        layer = f"{cell} {index + 1}" if is_lstm or len(spec.widths) > 1 else "Hidden layer"
         for x, timestep in zip(positions, timesteps):
             number = str(timestep).translate(SUBSCRIPT)
-            state = graph.node(x, y, "hidden", layer, f"State langkah {timestep}, {units} unit",
-                               f"h{number}", radius=0.37)
+            details = f"State langkah {timestep}, {units} unit"
+            label = f"h{number}"
+            if is_lstm:
+                details += " · hidden state (h) dan cell state (c) · gerbang sigmoid"
+                label += f"/c{number}"
+            state = graph.node(x, y, "hidden", layer, details, label, radius=0.37)
             graph.arrow((x, previous_y - 0.41), (x, y + 0.40), previous_layer, layer)
         graph.arrow((positions[0] + 0.41, y), (positions[1] - 0.41, y), layer, layer)
         graph.arrow((positions[1] + 0.41, y), (positions[2] - 0.41, y), layer, layer, dashed=True)
@@ -170,14 +176,16 @@ def rnn_graph(spec, num_classes):
                            f"Dense + Softmax dari state terakhir, {num_classes} neuron", "p")
     graph.connect([state], outputs)
     graph.layer_label(1.8, "Input layer", f"{IMAGE_SIZE} fitur × {IMAGE_SIZE} langkah")
-    graph.layer_label(6.35, "Hidden layer", f"{len(spec.widths)} layer × {spec.widths[0]} unit\n{spec.activation}")
+    operation = "Gerbang sigmoid · tanh" if is_lstm else spec.activation
+    graph.layer_label(6.35, "Layer LSTM" if is_lstm else "Hidden layer",
+                      f"{len(spec.widths)} layer × {spec.widths[0]} unit\n{operation}")
     graph.layer_label(11.7, "Output layer", f"{num_classes} neuron\nSoftmax")
     return graph
 
 
 def architecture_graph(model, num_classes):
     spec = DEFAULT_MODELS[model] if isinstance(model, str) else model
-    builders = {"MLP": mlp_graph, "CNN": cnn_graph, "Simple RNN": rnn_graph}
+    builders = {"MLP": mlp_graph, "CNN": cnn_graph, "Simple RNN": rnn_graph, "LSTM": rnn_graph}
     return builders[spec.architecture](spec, num_classes)
 
 
@@ -185,8 +193,8 @@ def architecture_chart(model, num_classes):
     spec = DEFAULT_MODELS[model] if isinstance(model, str) else model
     architecture = spec.architecture
     graph = architecture_graph(spec, num_classes)
-    height = {"MLP": 365, "CNN": 292, "Simple RNN": 320}[architecture]
-    if architecture == "Simple RNN":
+    height = {"MLP": 365, "CNN": 292, "Simple RNN": 320, "LSTM": 320}[architecture]
+    if architecture in RECURRENT_ARCHITECTURES:
         height += 63 * (len(spec.widths) - 1)
     x = alt.X("x:Q", axis=None, scale=alt.Scale(domain=list(graph.xlim), nice=False, zero=False))
     y = alt.Y("y:Q", axis=None, scale=alt.Scale(domain=list(graph.ylim), nice=False, zero=False))
@@ -232,7 +240,7 @@ def architecture_chart(model, num_classes):
     else:
         nodes = nodes.add_selection(selected, zoom)
 
-    columns = {"MLP": len(spec.widths) + 2, "CNN": len(spec.widths) + 4, "Simple RNN": 4}[architecture]
+    columns = {"MLP": len(spec.widths) + 2, "CNN": len(spec.widths) + 4, "Simple RNN": 4, "LSTM": 4}[architecture]
     node_labels = base.mark_text(color=INK, fontSize=alt.ExprRef(expr=f"min(14, max(9, width / {columns * 5}))"),
                                  clip=True, cursor="pointer").encode(text="label:N")
     label_data = pd.DataFrame(graph.labels)

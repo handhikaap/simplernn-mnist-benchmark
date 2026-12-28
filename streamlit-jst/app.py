@@ -16,12 +16,13 @@ from architecture_view import architecture_chart
 from experiment_panels import show_comparison, show_history, show_result, show_workflow
 from experiments import ExperimentStore, run_experiment, validation_rank
 from jst_data import DATASETS, PIXELS, csv_columns, prepare_csv, prepare_dataset
-from models import DEFAULT_MODELS, IMAGE_SIZE, MODEL_ACTIVATIONS, ModelSpec
+from models import DEFAULT_MODELS, IMAGE_SIZE, MODEL_ACTIVATIONS, RECURRENT_ARCHITECTURES, ModelSpec
 from result_print import PRINT_STYLES, show_print_architecture
-from training import BASELINE, OPTIMIZERS, Config
+from training import BASELINE, GROUP_BENCHMARK, OPTIMIZERS, Config
 
 CSV_KEY = "csv"
 PRESENTATION_STYLES = Path(__file__).with_name("presentation.css")
+PROJECT_PROFILE = Path(__file__).with_name("project_profile.json")
 
 
 @st.cache_resource(max_entries=1)
@@ -39,6 +40,16 @@ def open_store():
 @st.cache_resource(max_entries=4)
 def load_checkpoint(experiment_id, _store, _summary):
     return _store.load_model(_summary)
+
+
+def default_dataset():
+    if not PROJECT_PROFILE.is_file():
+        return "mnist"
+    try:
+        dataset = json.loads(PROJECT_PROFILE.read_text(encoding="utf-8")).get("dataset")
+    except (AttributeError, ValueError):
+        dataset = None
+    return dataset if isinstance(dataset, str) and dataset in DATASETS else "mnist"
 
 
 def dataset_selection_label(key):
@@ -70,7 +81,7 @@ def presentation_header(dataset=None):
         <div class="jst-hero">
             <div class="jst-hero-copy">
                 <h1>Eksperimen JST</h1>
-                <p>Bandingkan cara MLP, CNN, dan Simple RNN mengenali citra 28 × 28.</p>
+                <p>Bandingkan MLP, CNN, Simple RNN, dan LSTM pada citra 28 × 28.</p>
             </div>
             {samples}
         </div>
@@ -127,15 +138,17 @@ def configure_model(architecture):
     default = DEFAULT_MODELS[architecture]
     with st.expander("Konfigurasi arsitektur aktif"):
         count_col, activation_col = st.columns(2)
-        layer_kind = {"MLP": "hidden layer", "CNN": "layer konvolusi", "Simple RNN": "layer RNN"}[architecture]
+        layer_kind = {"MLP": "hidden layer", "CNN": "layer konvolusi",
+                      "Simple RNN": "layer RNN", "LSTM": "layer LSTM"}[architecture]
         depth = count_col.number_input(f"Jumlah {layer_kind}", min_value=1, max_value=4,
                                        value=len(default.widths), key=f"depth_{architecture}")
         activations = MODEL_ACTIVATIONS[architecture]
         activation = activation_col.selectbox("Fungsi aktivasi", activations,
                                               index=activations.index(default.activation),
-                                              key=f"activation_{architecture}")
-        if architecture == "Simple RNN":
-            units = st.number_input("Unit per layer RNN", 4, 256, default.widths[0])
+                                              key=f"activation_{architecture}", disabled=len(activations) == 1)
+        if architecture in RECURRENT_ARCHITECTURES:
+            units = st.number_input(f"Unit per layer {architecture}", 4, 256, default.widths[0],
+                                    key=f"units_{architecture}")
             widths = (units,) * depth
         else:
             name, maximum = ("Filter konvolusi", 128) if architecture == "CNN" else ("Neuron hidden", 512)
@@ -149,17 +162,21 @@ def configure_model(architecture):
             st.caption("Pooling 2 × 2 ditempatkan setelah konvolusi pertama.")
         if architecture == "Simple RNN":
             st.caption("Layer RNN bertumpuk memakai jumlah unit yang sama. Keluaran memakai state terakhir.")
+        if architecture == "LSTM":
+            st.caption("LSTM memakai gerbang sigmoid dan aktivasi tanh. Keluaran memakai hidden state terakhir.")
     return ModelSpec(architecture, widths, activation)
 
 
 def configure_and_train(store, dataset_id, dataset_name, dataset, model):
+    default = GROUP_BENCHMARK if model.architecture == "LSTM" else BASELINE
+    optimizers = tuple(OPTIMIZERS)
     with st.form("training_config"):
         optimizer_col, rate_col, epoch_col, batch_col = st.columns(4)
-        optimizer = optimizer_col.selectbox("Optimizer", tuple(OPTIMIZERS))
-        lr = rate_col.number_input("Learning rate", 0.0001, 0.2, BASELINE.learning_rate, 0.0001, format="%.4f")
-        epochs = epoch_col.number_input("Epoch", 1, 100, BASELINE.epochs)
-        batch = batch_col.number_input("Batch size", 8, 512, BASELINE.batch_size, step=8)
-        seed = st.text_input("Random seed", str(BASELINE.seed), max_chars=19,
+        optimizer = optimizer_col.selectbox("Optimizer", optimizers, index=optimizers.index(default.optimizer))
+        lr = rate_col.number_input("Learning rate", 0.0001, 0.2, default.learning_rate, 0.0001, format="%.4f")
+        epochs = epoch_col.number_input("Epoch", 1, 100, default.epochs)
+        batch = batch_col.number_input("Batch size", 8, 512, default.batch_size, step=8)
+        seed = st.text_input("Random seed", str(default.seed), max_chars=19,
                              help="Seed mengatur bobot awal dan urutan batch. Isi seed yang sama untuk "
                                   "mengulang konfigurasi pada kondisi yang sama.")
         start = st.form_submit_button("Latih dan uji model", type="primary")
@@ -223,8 +240,13 @@ def main():
     store = open_store()
     with st.container(key="experiment_setup", border=True):
         left, right, source_column = st.columns([4, 3, 2], vertical_alignment="bottom")
-        dataset_key = left.selectbox("Dataset anggota", (*DATASETS, CSV_KEY), format_func=dataset_selection_label)
-        architecture = right.selectbox("Arsitektur JST", tuple(DEFAULT_MODELS))
+        dataset_options = (*DATASETS, CSV_KEY)
+        architecture_options = tuple(DEFAULT_MODELS)
+        profile_dataset = default_dataset()
+        dataset_key = left.selectbox("Dataset anggota", dataset_options, index=dataset_options.index(profile_dataset),
+                                     format_func=dataset_selection_label)
+        architecture = right.selectbox("Arsitektur JST", architecture_options,
+                                       index=architecture_options.index(DATASETS[profile_dataset].architecture))
 
         if dataset_key == CSV_KEY:
             identity, dataset_name, dataset = upload_dataset()

@@ -16,7 +16,10 @@ MODEL_ACTIVATIONS = {
     "MLP": tuple(ACTIVATIONS),
     "CNN": tuple(ACTIVATIONS),
     "Simple RNN": ("Tanh", "ReLU"),
+    "LSTM": ("Tanh",),
 }
+
+RECURRENT_ARCHITECTURES = ("Simple RNN", "LSTM")
 
 
 @dataclass(frozen=True)
@@ -31,14 +34,15 @@ class ModelSpec:
             raise ValueError("Aktivasi tidak tersedia untuk arsitektur yang dipilih.")
         if not self.widths or any(not isinstance(width, int) or width < 1 for width in self.widths):
             raise ValueError("Isi jumlah unit yang positif untuk setiap hidden layer.")
-        if self.architecture == "Simple RNN" and len(set(self.widths)) != 1:
-            raise ValueError("Semua layer Simple RNN memakai jumlah unit yang sama.")
+        if self.architecture in RECURRENT_ARCHITECTURES and len(set(self.widths)) != 1:
+            raise ValueError("Semua layer rekuren memakai jumlah unit yang sama.")
 
 
 DEFAULT_MODELS = {
     "MLP": ModelSpec("MLP", (HIDDEN_UNITS,), "ReLU"),
     "CNN": ModelSpec("CNN", CNN_FILTERS, "ReLU"),
     "Simple RNN": ModelSpec("Simple RNN", (HIDDEN_UNITS,), "Tanh"),
+    "LSTM": ModelSpec("LSTM", (HIDDEN_UNITS,), "Tanh"),
 }
 
 
@@ -95,7 +99,18 @@ class ImageRNN(ImageClassifier):
         return self.output(hidden[-1])
 
 
-ARCHITECTURES = {"MLP": MNISTMLP, "CNN": ImageCNN, "Simple RNN": ImageRNN}
+class ImageLSTM(ImageClassifier):
+    def __init__(self, num_classes, widths=(HIDDEN_UNITS,), activation="Tanh"):
+        super().__init__()
+        self.hidden = nn.LSTM(IMAGE_SIZE, widths[0], num_layers=len(widths), batch_first=True)
+        self.output = nn.Linear(widths[-1], num_classes)
+
+    def logits(self, features):
+        _, (hidden, _) = self.hidden(features.reshape(-1, IMAGE_SIZE, IMAGE_SIZE))
+        return self.output(hidden[-1])
+
+
+ARCHITECTURES = {"MLP": MNISTMLP, "CNN": ImageCNN, "Simple RNN": ImageRNN, "LSTM": ImageLSTM}
 
 
 def build_model(spec, num_classes):

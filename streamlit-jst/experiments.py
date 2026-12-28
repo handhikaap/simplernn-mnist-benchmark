@@ -17,6 +17,7 @@ from training import MODEL_INIT_LOCK, Config, evaluate_test, fit_model
 RESULTS_DIR = ROOT / "results"
 DB_PATH = RESULTS_DIR / "experiments.sqlite3"
 BASELINE_ID = "mnist-mlp-samuel"
+GROUP_BENCHMARK_SOURCE = "Benchmark kelompok 4 × 4"
 
 
 def validation_rank(run):

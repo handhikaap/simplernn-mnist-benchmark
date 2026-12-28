@@ -7,7 +7,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from experiments import validation_rank
+from experiments import GROUP_BENCHMARK_SOURCE, validation_rank
 from figures import TRAIN_COLOR, VALIDATION_COLOR
 from jst_data import DATASETS
 from models import DEFAULT_MODELS, ModelSpec
@@ -183,7 +183,13 @@ def show_comparison(runs, dataset_id, dataset_name):
     datasets[dataset_id] = dataset_name
     selected = st.selectbox("Dataset pembanding", tuple(datasets), index=list(datasets).index(dataset_id),
                             format_func=datasets.__getitem__, key=f"comparison_{dataset_id}")
-    best = best_per_architecture(run for run in runs if run["dataset_id"] == selected)
+    dataset_runs = [run for run in runs if run["dataset_id"] == selected]
+    group_runs = [run for run in dataset_runs if run["source"] == GROUP_BENCHMARK_SOURCE]
+    if group_runs:
+        view = st.selectbox("Catatan pembanding", (GROUP_BENCHMARK_SOURCE, "Seluruh riwayat"),
+                            key="comparison_scope")
+        dataset_runs = group_runs if view == GROUP_BENCHMARK_SOURCE else dataset_runs
+    best = best_per_architecture(dataset_runs)
     if not best:
         st.info("Belum ada hasil untuk dataset ini. Latih salah satu arsitektur untuk memulai perbandingan.")
     else:

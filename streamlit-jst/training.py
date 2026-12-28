@@ -40,6 +40,7 @@ class Config:
 
 
 BASELINE = Config()
+GROUP_BENCHMARK = Config(learning_rate=0.001, epochs=3, batch_size=256, optimizer="Adam")
 
 
 @dataclass
