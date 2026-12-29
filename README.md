@@ -1,10 +1,18 @@
-# Implementasi & Optimasi Simple RNN pada 3 Dataset Citra (MNIST, Fashion-MNIST, KMNIST)
+# Eksperimen Jaringan Syaraf Tiruan
+
+Aplikasi Streamlit proyek kelompok membandingkan **MLP, LSTM, CNN, dan Simple RNN** pada **MNIST, Kannada-MNIST, Fashion-MNIST, dan Kuzushiji-MNIST (KMNIST)**. Setiap anggota menguji enam konfigurasi arsitekturnya pada empat dataset, dengan **24 percobaan per anggota dan 96 percobaan Streamlit** untuk laporan kelompok.
+
+- [Panduan instalasi, penggunaan, dan hasil Streamlit](streamlit-jst/README.md)
+- [Dataset dan sumber unduhan](streamlit-jst/DATASETS.md)
+- [Dokumentasi pengumpulan UAS JST](https://drive.google.com/drive/folders/1iVA4SUhk3LcynODTTZaYj7Sin2ubDiwA)
+
+## Studi Simple RNN pada tiga dataset
 
 Projek mata kuliah **Jaringan Syaraf Tiruan (JST)** yang mengimplementasikan, mengoptimalkan, dan mengevaluasi arsitektur **Simple Recurrent Neural Network (Simple RNN / Elman RNN)** pada tiga dataset citra grayscale `28×28` (10 kelas), lengkap dengan visualisasi otomatis, **REST API (FastAPI)**, **Landing Page Interaktif**, dan generator **Dokumen Laporan Akademik (`.docx`)**.
 
 ---
 
-## Pembagian Kelompok
+### Pembagian Kelompok
 
 | No | Nama Anggota | Dataset Usulan | Arsitektur JST | Sumber Dataset |
 |---:|---|---|---|---|
@@ -14,7 +22,7 @@ Projek mata kuliah **Jaringan Syaraf Tiruan (JST)** yang mengimplementasikan, me
 
 ---
 
-## Ringkasan Hasil Terbaik Simple RNN (`E6_BiRNN_2L_AdamW_Tuned`)
+### Ringkasan Hasil Terbaik Simple RNN (`E6_BiRNN_2L_AdamW_Tuned`)
 
 Diperoleh melalui 18 eksperimen sistematis (`E1`–`E6` × 3 dataset, 15 epoch, batch size 128, GPU NVIDIA GeForce RTX 3050 Ti):
 
@@ -24,7 +32,7 @@ Diperoleh melalui 18 eksperimen sistematis (`E1`–`E6` × 3 dataset, 15 epoch, 
 | **Fashion-MNIST** | `E6_BiRNN_2L_AdamW_Tuned` | 173.962 | 90.18% | **89.76%** | 89.75% | 49.34s |
 | **Kuzushiji-MNIST (KMNIST)** | `E6_BiRNN_2L_AdamW_Tuned` | 173.962 | 96.33% | **91.07%** | 91.07% | 49.65s |
 
-### Ringkasan Evolusi Eksperimen (`E1` → `E6`)
+#### Ringkasan Evolusi Eksperimen (`E1` → `E6`)
 - **`E1_Baseline_SGD_Tanh_64`** (`6.666` params): Baseline 1-layer, 64 unit, `tanh`, `SGD`, tanpa gradient clipping → terjadi *exploding gradient* di Fashion-MNIST (`61.99%`) & KMNIST (`62.19%`).
 - **`E2_Adam_Tanh_64`** (`6.666` params): Ganti `SGD` → `Adam` + `grad_clip=1.0` → langsung stabil & melonjak drastis (`95.22%`, `83.68%`, `76.89%`).
 - **`E3_Adam_ReLU_64`** (`6.666` params): Uji aktivasi `tanh` → `relu` → unggul tipis di MNIST (`95.58%`) & Fashion-MNIST (`84.12%`), tetapi `tanh` lebih unggul di KMNIST (`76.89%` vs `75.96%`).
@@ -34,7 +42,7 @@ Diperoleh melalui 18 eksperimen sistematis (`E1`–`E6` × 3 dataset, 15 epoch, 
 
 ---
 
-## Struktur Folder & Penjelasan Isi Setiap File
+### Struktur Folder & Penjelasan Isi Setiap File
 
 ```text
 Jst/
@@ -74,7 +82,7 @@ Jst/
 
 ---
 
-## Alur Kerja Program (Pipeline End-to-End)
+### Alur Kerja Program (Pipeline End-to-End)
 
 ```text
 [1] prepare_datasets.py ──► Unduh & verifikasi MNIST, Fashion-MNIST, KMNIST (data/) + plot sampel
@@ -95,9 +103,9 @@ Jst/
 
 ---
 
-## Cara Instalasi & Menjalankan
+### Cara Instalasi & Menjalankan
 
-### 1. Clone Repository & Install Dependensi
+#### 1. Clone Repository & Install Dependensi
 ```bash
 git clone <url-repository-github-kamu>
 cd Jst
@@ -105,9 +113,9 @@ pip install -r requirements.txt
 ```
 > **Catatan GPU:** Projek ini diuji menggunakan **Python 3.13 + PyTorch 2.6.0 (CUDA 12.4)** pada NVIDIA RTX 3050 Ti, namun tetap berjalan normal di CPU apabila CUDA tidak tersedia.
 
-### 2. Jalankan Berdasarkan Kebutuhan
+#### 2. Jalankan Berdasarkan Kebutuhan
 
-#### Opsi A — Langsung Jalankan Aplikasi Web & REST API (Tanpa Training Ulang)
+##### Opsi A — Langsung Jalankan Aplikasi Web & REST API (Tanpa Training Ulang)
 Karena bobot model terbaik (`.pth`) dan metrik sudah disertakan di `results/`, kamu hanya perlu menyiapkan dataset (untuk fitur sampel acak) lalu menjalankan server:
 ```bash
 python prepare_datasets.py
@@ -117,7 +125,7 @@ Buka di browser:
 - **Landing Page Interaktif:** `http://127.0.0.1:8000`
 - **Dokumentasi Swagger API:** `http://127.0.0.1:8000/docs`
 
-#### Opsi B — Jalankan Seluruh Pipeline dari Nol (Tahap 1 sampai Tahap 5)
+##### Opsi B — Jalankan Seluruh Pipeline dari Nol (Tahap 1 sampai Tahap 5)
 ```bash
 # Tahap 1: Unduh & verifikasi 3 dataset
 python prepare_datasets.py
@@ -137,7 +145,7 @@ python generate_report.py
 
 ---
 
-## Daftar Endpoint REST API (`api_server.py`)
+### Daftar Endpoint REST API (`api_server.py`)
 
 | Method | Endpoint | Deskripsi |
 |---|---|---|
@@ -148,7 +156,3 @@ python generate_report.py
 | `POST` | `/api/predict` | Menerima gambar Base64 (dari kanvas / upload), resize `28×28`, dan mengembalikan prediksi Top-5 kelas + waktu inferensi (ms) |
 | `GET` | `/figures/{filename}` | Mengakses gambar visualisasi & diagram arsitektur hasil eksperimen |
 | `GET` | `/docs` | Dokumentasi interaktif Swagger UI bawaan FastAPI |
-
-## Aplikasi Eksperimen JST
-
-[Streamlit Eksperimen JST](streamlit-jst/README.md) membandingkan MLP, CNN, dan Simple RNN pada MNIST, Fashion-MNIST, dan KMNIST. Panduan menyiapkan dataset dan menjalankan aplikasi tersedia di folder `streamlit-jst/`.
